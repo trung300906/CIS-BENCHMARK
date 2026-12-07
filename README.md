@@ -67,4 +67,6 @@ terraform -chdir=cis-bind-audit/infra/terraform validate
 
 Repository GitHub: <https://github.com/trung300906/CIS-BENCHMARK>. Workflow `checks.yml` chạy kiểm tra offline khi push/PR. Workflow `lab.yml` được gọi thủ công trong tab **Actions → Temporary AWS lab audit → Run workflow**: tạo SSH key tạm, Terraform dựng lab, cấu hình BIND, chạy pytest audit, xem trước Ansible, lưu artifact và hủy lab ở cuối. Trước khi chạy workflow AWS, cấu hình repository variable `AWS_ROLE_ARN` cho OIDC hoặc ba repository secret AWS Academy (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`). Phiên AWS Academy có thể hết hạn trước khi workflow chạy; cần cập nhật secret khi đó.
 
+Lần chạy xác nhận ngày 07/12/2026: [Offline checks](https://github.com/trung300906/CIS-BENCHMARK/actions/runs/47862429957) thành công; [AWS lab audit](https://github.com/trung300906/CIS-BENCHMARK/actions/runs/47862571074) đạt 20/20 PASS ở cả baseline và sau Ansible remediation, đã lưu artifact và hủy toàn bộ 32 tài nguyên Terraform của lab tạm.
+
 Ảnh terminal thật dùng `tests/capture.sh <mã>` trong KDE có Konsole và Spectacle. Runner luôn lưu bằng chứng văn bản kể cả khi không có desktop.
