@@ -1,5 +1,11 @@
 name: Temporary AWS lab audit
 on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/lab.yml'
+      - 'Group6_FULL/Group6_Scripts/**'
+      - 'cis-bind-audit/**'
   workflow_dispatch:
     inputs:
       remediate:
@@ -75,11 +81,11 @@ jobs:
       - name: Preview remediation
         run: python cis-bind-audit/lab.py --key-file "$WORK/ci-key" --out report/after remediate
       - name: Apply remediation and audit again
-        if: inputs.remediate
+        if: github.event_name == 'workflow_dispatch' && inputs.remediate
         run: python cis-bind-audit/lab.py --key-file "$WORK/ci-key" --out report/after remediate --apply
       - name: Require all 20 controls to pass
         env:
-          REPORT_PATH: ${{ inputs.remediate && 'report/after/results.json' || 'report/baseline/results.json' }}
+          REPORT_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.remediate && 'report/after/results.json' || 'report/baseline/results.json' }}
         run: |
           python - <<'PY'
           import json
