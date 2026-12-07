@@ -1,0 +1,33 @@
+---
+- name: Restrict TSIG directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: named
+    mode: '0750'
+  loop: [/etc/named, /etc/named/keys]
+  tags: [cis_4_3, cis_4_4, cis_5_1, cis_5_2]
+
+- name: Install existing pair-specific TSIG secrets without exposing them
+  ansible.builtin.copy:
+    src: "{{ lab_build_dir }}/{{ inventory_hostname }}/{{ item }}"
+    dest: "/etc/named/keys/{{ item }}"
+    owner: root
+    group: named
+    mode: '0640'
+  loop: "{{ ['xfer.key', 'update.key'] if inventory_hostname == 'ns1' else ['xfer.key'] }}"
+  no_log: true
+  diff: false
+  notify: Reload BIND
+  tags: [cis_4_3, cis_4_4, cis_5_1, cis_5_2]
+
+- name: Install authenticated transfer and update policies
+  ansible.builtin.copy:
+    src: "{{ lab_build_dir }}/{{ inventory_hostname }}/zones.conf"
+    dest: /etc/named/zones.conf
+    owner: root
+    group: named
+    mode: '0640'
+  notify: Reload BIND
+  tags: [cis_5_1, cis_5_2]

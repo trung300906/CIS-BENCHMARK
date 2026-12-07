@@ -1,0 +1,48 @@
+---
+# Checklist giữ mapping role/tag; role chỉ quản lý các file baseline do renderer sinh.
+- name: Remediate CIS BIND on the existing lab
+  hosts: dns
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../checklist/checklist.yaml
+  pre_tasks:
+    - name: Require the supported OS and prepared baseline
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.os_family == 'RedHat'
+          - lab_build_dir is defined
+          - inventory_hostname in ['ns1', 'ns2']
+        fail_msg: Run group6-topology.sh configure before remediation on Rocky Linux 9.
+      tags: always
+    - name: Read installed services
+      ansible.builtin.service_facts:
+      tags: always
+  tasks:
+    - name: Load roles declared by the checklist
+      ansible.builtin.include_role:
+        name: "{{ cis_role }}"
+      loop: "{{ controls | map(attribute='remediation.role') | unique | list }}"
+      loop_control:
+        loop_var: cis_role
+      tags: always
+    - name: Validate and restart only after all selected files have been installed
+      ansible.builtin.meta: flush_handlers
+      tags: always
+  handlers:
+    - name: Restore BIND file contexts
+      ansible.builtin.command:
+        argv: [restorecon, -R, /etc/named, /etc/named.conf, /var/named, /var/log/named]
+      changed_when: false
+      listen: Reload BIND
+    - name: Validate effective configuration before restarting
+      ansible.builtin.command:
+        argv: [named-checkconf, -z, /etc/named.conf]
+      changed_when: false
+      listen: Reload BIND
+    - name: Restart validated BIND service
+      ansible.builtin.systemd_service:
+        name: named
+        state: restarted
+        enabled: true
+      listen: Reload BIND

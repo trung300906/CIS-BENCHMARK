@@ -1,0 +1,107 @@
+name: Temporary AWS lab audit
+on:
+  workflow_dispatch:
+    inputs:
+      remediate:
+        description: Apply remediation after baseline audit and audit again
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: cis-aws-lab
+  cancel-in-progress: false
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+      WORK: ${{ github.workspace }}/.group6-topology
+      PROJECT: group6-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - run: pip install -r cis-bind-audit/requirements.txt
+      - name: Authenticate with AWS OIDC
+        if: vars.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Authenticate with an AWS Academy session
+        if: vars.AWS_ROLE_ARN == ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Prepare renderer and temporary SSH public key
+        shell: bash
+        run: |
+          umask 077
+          mkdir -p "$WORK"
+          ssh-keygen -q -t ed25519 -N '' -f "$WORK/ci-key"
+          bash Group6_FULL/Group6_Scripts/group6-topology.sh render
+          export TF_VAR_admin_cidr="$(curl -4 -fsS --retry 3 https://api.ipify.org)/32"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          work = Path(os.environ['WORK'])
+          config = dict(region=os.environ['AWS_REGION'], project=os.environ['PROJECT'],
+                        admin_cidr=os.environ['TF_VAR_admin_cidr'], key_name=os.environ['PROJECT'],
+                        public_key=(work/'ci-key.pub').read_text().strip(), build_work=str(work))
+          Path('cis-bind-audit/infra/terraform/ci.auto.tfvars.json').write_text(json.dumps(config))
+          PY
+      - name: Initialize Terraform
+        run: terraform -chdir=cis-bind-audit/infra/terraform init
+      - name: Create the temporary lab
+        run: terraform -chdir=cis-bind-audit/infra/terraform apply -auto-approve
+      - name: Export inventory and configure BIND
+        run: |
+          python cis-bind-audit/lab.py --key-file "$WORK/ci-key" terraform-state
+          python cis-bind-audit/lab.py --key-file "$WORK/ci-key" configure
+      - name: Baseline audit
+        id: baseline
+        continue-on-error: true
+        run: python cis-bind-audit/lab.py --key-file "$WORK/ci-key" --out report/baseline audit
+      - name: Preview remediation
+        run: python cis-bind-audit/lab.py --key-file "$WORK/ci-key" --out report/after remediate
+      - name: Apply remediation and audit again
+        if: inputs.remediate
+        run: python cis-bind-audit/lab.py --key-file "$WORK/ci-key" --out report/after remediate --apply
+      - name: Require all 20 controls to pass
+        env:
+          REPORT_PATH: ${{ inputs.remediate && 'report/after/results.json' || 'report/baseline/results.json' }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path(os.environ['REPORT_PATH'])
+          data = json.loads(path.read_text())
+          summary = data['summary']
+          print(f"CIS result: {summary['pass']}/{summary['total']} PASS; "
+                f"FAIL {summary['fail']}, ERROR {summary['error']}, N/A {summary['na']}")
+          if summary['total'] != 20 or summary['pass'] != 20:
+              raise SystemExit(1)
+          PY
+      - name: Save audit reports and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cis-bind-audit-${{ github.run_id }}
+          path: report/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Destroy the temporary lab even if audit fails
+        if: always()
+        run: terraform -chdir=cis-bind-audit/infra/terraform destroy -auto-approve

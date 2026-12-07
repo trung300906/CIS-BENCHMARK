@@ -1,0 +1,27 @@
+name: Offline checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r cis-bind-audit/requirements.txt
+      - run: python -m pytest -q cis-bind-audit/runner/tests
+      - name: Collect all 20 live CIS cases without SSH
+        run: python -m pytest --collect-only -q cis-bind-audit/runner/test_live.py
+      - name: Check Bash syntax
+        run: |
+          for script in Group6_FULL/Group6_Scripts/*.sh Group6_FULL/Group6_Scripts/tests/*.sh; do
+            bash -n "$script"
+          done
+      - name: Check Ansible syntax
+        run: ansible-playbook -i cis-bind-audit/ansible/inventory.syntax.ini cis-bind-audit/ansible/site.yml --syntax-check
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=cis-bind-audit/infra/terraform fmt -check
+      - run: terraform -chdir=cis-bind-audit/infra/terraform init -backend=false
+      - run: terraform -chdir=cis-bind-audit/infra/terraform validate

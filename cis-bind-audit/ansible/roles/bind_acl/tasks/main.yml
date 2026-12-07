@@ -1,0 +1,20 @@
+---
+- name: Install the trusted query origins
+  ansible.builtin.copy:
+    src: "{{ lab_build_dir }}/{{ inventory_hostname }}/acl.conf"
+    dest: /etc/named/acl.conf
+    owner: root
+    group: named
+    mode: '0640'
+  notify: Reload BIND
+  tags: [cis_3_2, cis_3_3]
+
+- name: Apply authoritative-only query restrictions
+  ansible.builtin.copy:
+    src: "{{ lab_build_dir }}/{{ inventory_hostname }}/named.conf"
+    dest: /etc/named.conf
+    owner: root
+    group: named
+    mode: '0640'
+  notify: Reload BIND
+  tags: [cis_3_2, cis_3_3]

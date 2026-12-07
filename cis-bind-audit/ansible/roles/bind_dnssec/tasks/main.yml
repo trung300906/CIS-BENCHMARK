@@ -1,0 +1,27 @@
+---
+- name: Restrict the automatically managed DNSSEC key directory
+  ansible.builtin.file:
+    path: /var/named/dynamic/keys
+    state: directory
+    owner: named
+    group: named
+    mode: '0750'
+  when: inventory_hostname == 'ns1'
+  tags: [cis_8_2, cis_8_5]
+
+- name: Apply the DNSSEC signing policy without overwriting live zone data
+  ansible.builtin.copy:
+    src: "{{ lab_build_dir }}/{{ inventory_hostname }}/zones.conf"
+    dest: /etc/named/zones.conf
+    owner: root
+    group: named
+    mode: '0640'
+  notify: Reload BIND
+  tags: [cis_8_2, cis_8_5]
+
+- name: Ensure the signing service is running
+  ansible.builtin.systemd_service:
+    name: named
+    state: started
+    enabled: true
+  tags: [cis_8_2, cis_8_5]

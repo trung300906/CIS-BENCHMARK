@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CIS BIND checklist",
+  "type": "object",
+  "required": ["vars", "controls"],
+  "additionalProperties": false,
+  "properties": {
+    "vars": {
+      "type": "object",
+      "description": "Biến thay vào {placeholder} trong cmd",
+      "additionalProperties": { "type": "string" }
+    },
+    "controls": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/control" }
+    }
+  },
+  "definitions": {
+    "host": { "enum": ["ns1", "ns2", "client", "attacker"] },
+    "control": {
+      "type": "object",
+      "required": ["id", "title", "level", "method", "hosts", "checks"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^(10|[1-9])\\.[0-9]+$" },
+        "title": { "type": "string", "minLength": 3 },
+        "level": { "enum": [1, 2] },
+        "method": { "enum": ["Automated", "Manual"] },
+        "hosts": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/host" } },
+        "applies_if": { "$ref": "#/definitions/applies_if" },
+        "checks": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/check" } },
+        "remediation": {
+          "type": "object",
+          "required": ["role", "tag"],
+          "additionalProperties": false,
+          "properties": {
+            "role": { "type": "string" },
+            "tag": { "type": "string", "pattern": "^cis_[0-9]+_[0-9]+$" }
+          }
+        }
+      }
+    },
+    "applies_if": {
+      "type": "object",
+      "required": ["cmd", "expect", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "run_on": { "$ref": "#/definitions/host" },
+        "cmd": { "type": "string" },
+        "expect": { "$ref": "#/definitions/expect" },
+        "reason": { "type": "string", "description": "Lý do ghi vào báo cáo khi kết luận NA" }
+      }
+    },
+    "check": {
+      "type": "object",
+      "required": ["name", "run_on", "cmd", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "run_on": { "oneOf": [ { "$ref": "#/definitions/host" }, { "const": "each", "description": "chạy trên từng máy trong control.hosts" } ] },
+        "cmd": { "type": "string" },
+        "timeout": { "type": "integer", "minimum": 1, "maximum": 300, "default": 20 },
+        "expect": { "$ref": "#/definitions/expect" }
+      }
+    },
+    "expect": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "regex": { "type": "string" },
+        "not_regex": { "type": "string" },
+        "equals": { "type": "string" },
+        "exit_code": { "type": "integer" },
+        "all_of": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/expect" } },
+        "any_of": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/expect" } }
+      }
+    }
+  }
+}

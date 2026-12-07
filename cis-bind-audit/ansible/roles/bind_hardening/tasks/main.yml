@@ -1,0 +1,10 @@
+---
+- name: Hide identifiers and restore secure DNS communication options
+  ansible.builtin.copy:
+    src: "{{ lab_build_dir }}/{{ inventory_hostname }}/named.conf"
+    dest: /etc/named.conf
+    owner: root
+    group: named
+    mode: '0640'
+  notify: Reload BIND
+  tags: [cis_6_1, cis_6_2, cis_7_1, cis_7_3]

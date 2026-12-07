@@ -1,0 +1,4 @@
+PyYAML>=6.0,<7
+jsonschema>=4.20,<5
+pytest>=8,<10
+ansible-core>=2.18,<2.22

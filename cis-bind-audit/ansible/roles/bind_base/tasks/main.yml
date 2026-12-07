@@ -1,0 +1,84 @@
+---
+- name: Disable unnecessary services present on a dedicated DNS host
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop:
+    - bluetooth.service
+    - rpcbind.service
+    - rpcbind.socket
+    - nis-domainname.service
+    - httpd.service
+    - nginx.service
+    - mariadb.service
+    - postgresql.service
+  when: item in ansible_facts.services
+  tags: cis_1_2
+
+- name: Remove unnecessary web and database server packages
+  ansible.builtin.dnf:
+    name: [httpd, nginx, mariadb-server, postgresql-server]
+    state: absent
+  tags: cis_1_2
+
+- name: Install the renderer baseline for authoritative operation
+  ansible.builtin.copy:
+    src: "{{ lab_build_dir }}/{{ inventory_hostname }}/named.conf"
+    dest: /etc/named.conf
+    owner: root
+    group: named
+    mode: '0640'
+  notify: Reload BIND
+  tags: [cis_1_3, cis_2_1]
+
+- name: Run the packaged named service as its service account
+  ansible.builtin.lineinfile:
+    path: /etc/sysconfig/named
+    regexp: '^OPTIONS='
+    line: 'OPTIONS="-u named"'
+    create: true
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload BIND
+  tags: cis_2_1
+
+- name: Disable interactive login for named
+  ansible.builtin.user:
+    name: named
+    shell: /sbin/nologin
+    password_lock: true
+  tags: cis_2_2
+
+- name: Persist SELinux enforcing mode
+  ansible.builtin.lineinfile:
+    path: /etc/selinux/config
+    regexp: '^SELINUX='
+    line: SELINUX=enforcing
+  tags: cis_10_1
+
+- name: Require an enabled SELinux policy
+  ansible.builtin.assert:
+    that: ansible_facts.selinux.status == 'enabled'
+    fail_msg: SELinux is disabled; enable it and reboot the lab before remediation.
+  tags: [cis_10_1, cis_10_2]
+
+- name: Enforce SELinux at runtime
+  ansible.builtin.command: setenforce 1
+  when: ansible_facts.selinux.mode != 'enforcing'
+  tags: cis_10_1
+
+- name: Restore the contexts used by the packaged named service
+  ansible.builtin.command:
+    argv: [restorecon, -R, /etc/named, /etc/named.conf, /var/named, /var/log/named, /usr/sbin/named]
+  changed_when: false
+  notify: Reload BIND
+  tags: cis_10_2
+
+- name: Restart through systemd to enter the named_t domain
+  ansible.builtin.systemd_service:
+    name: named
+    state: restarted
+    enabled: true
+  tags: cis_10_2
