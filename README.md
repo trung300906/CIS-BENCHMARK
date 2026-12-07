@@ -69,4 +69,4 @@ Repository GitHub: <https://github.com/trung300906/CIS-BENCHMARK>. Workflow `che
 
 Lần chạy xác nhận ngày 07/12/2026: [Offline checks tự động](https://github.com/trung300906/CIS-BENCHMARK/actions/runs/47867988624) thành công; [AWS lab audit tự động trên push](https://github.com/trung300906/CIS-BENCHMARK/actions/runs/47867991150) đạt 20/20 PASS và hủy lab tạm; [lượt thủ công có Ansible remediation](https://github.com/trung300906/CIS-BENCHMARK/actions/runs/47862571074) đạt 20/20 PASS cả trước và sau khi áp dụng Ansible. Các run lưu artifact chứa JSON, Markdown và evidence.
 
-Ảnh terminal thật dùng `tests/capture.sh <mã>` trong KDE có Konsole và Spectacle. Runner luôn lưu bằng chứng văn bản kể cả khi không có desktop.
+Ảnh terminal thật dùng `tests/capture.sh <mã>` trong KDE có Kitty và Spectacle. Bộ 20 ảnh Kitty 1920×1080 của lần audit trực tiếp trên lab nằm ở `report/pytest-final/screenshots/` và trong `deliverables/nt542-kitty-screenshots-20261207.zip` cùng 20 log terminal tương ứng. Runner luôn lưu bằng chứng văn bản kể cả khi không có desktop.
