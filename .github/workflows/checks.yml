@@ -16,7 +16,7 @@ jobs:
         run: python -m pytest --collect-only -q cis-bind-audit/runner/test_live.py
       - name: Check Bash syntax
         run: |
-          for script in Group6_FULL/Group6_Scripts/*.sh Group6_FULL/Group6_Scripts/tests/*.sh; do
+          for script in scripts/*.sh; do
             bash -n "$script"
           done
       - name: Check Ansible syntax

@@ -4,7 +4,7 @@ on:
     branches: [master]
     paths:
       - '.github/workflows/lab.yml'
-      - 'Group6_FULL/Group6_Scripts/**'
+      - 'scripts/**'
       - 'cis-bind-audit/**'
   workflow_dispatch:
     inputs:
@@ -55,7 +55,7 @@ jobs:
           umask 077
           mkdir -p "$WORK"
           ssh-keygen -q -t ed25519 -N '' -f "$WORK/ci-key"
-          bash Group6_FULL/Group6_Scripts/group6-topology.sh render
+          bash scripts/group6-topology.sh render
           export TF_VAR_admin_cidr="$(curl -4 -fsS --retry 3 https://api.ipify.org)/32"
           python - <<'PY'
           import json, os
