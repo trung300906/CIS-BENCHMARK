@@ -16,3 +16,11 @@ credentials
 **/.terraform/
 cis-bind-audit/infra/terraform/terraform.tfvars
 *.auto.tfvars.json
+
+# Local secrets and editor / OS files
+*.private
+*.tfvars
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

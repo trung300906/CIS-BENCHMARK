@@ -20,7 +20,7 @@ REPO = ROOT.parent
 sys.path.insert(0, str(ROOT / "runner"))
 from ssh import Inventory, parse_state_env  # noqa: E402
 
-TOPOLOGY = REPO / "Group6_FULL/Group6_Scripts/group6-topology.sh"
+TOPOLOGY = REPO / "scripts/group6-topology.sh"
 ROLES = {"ns1": "NS1", "ns2": "NS2", "client": "CLI", "attacker": "ATK"}
 
 

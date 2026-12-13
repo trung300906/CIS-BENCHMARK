@@ -38,11 +38,7 @@ AMI_NAME="${AMI_NAME:-Rocky-9-EC2-Base-9*x86_64*}"
 SSH_USER="${SSH_USER:-rocky}"
 PROJECT="${PROJECT:-group6-topology}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -d "$SCRIPT_DIR/../../cis-bind-audit" ]]; then
-  LAB_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-else
-  LAB_ROOT="$SCRIPT_DIR"
-fi
+LAB_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 WORK="${WORK:-$LAB_ROOT/.group6-topology}"
 STATE="$WORK/state.env"
 
