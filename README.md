@@ -375,3 +375,32 @@ Nhấn Ctrl+C để dừng, xem thống kê và lưu kết quả dưới dạng 
 
 Kết quả phản ánh tính sẵn sàng tại các thời điểm lấy mẫu trong
 môi trường thực nghiệm.
+
+### Tái hiện kịch bản demo
+
+Sau khi chuẩn bị môi trường lab, kích hoạt Python venv,
+cấu hình SSH key và cập nhật inventory bằng `status --refresh`,
+nạp các hàm hỗ trợ demo trên máy điều phối Linux:
+
+```bash
+source scripts/demo-commands.sh
+audit_demo baseline
+```
+
+Khởi chạy `dns-monitor.sh` từ Client trong terminal riêng.
+Sau đó thực hiện:
+
+```bash
+demo_faults
+audit_demo before --only "$CONTROLS"
+lab remediate remediate --only "$CONTROLS" --apply
+audit_demo final
+```
+
+Cuối cùng, dừng chương trình giám sát bằng Ctrl+C để xem thống kê.
+
+Các hàm sử dụng inventory hiện có từ state.env và lưu báo cáo
+trong thư mục report/demo-<timestamp>.
+
+Lưu ý: demo_faults cố ý thay đổi cấu hình bảo mật và dừng BIND
+trên ns2. Chỉ sử dụng trong môi trường lab của nhóm.
