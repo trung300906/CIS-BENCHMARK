@@ -346,3 +346,32 @@ Không đưa lên repository: AWS credentials, SSH private key, khóa TSIG/DNSSE
 **Nhóm 6 – NT542, Lập trình kịch bản**
 
 Repository: <https://github.com/trung300906/CIS-BENCHMARK>
+
+## Kiểm thử tính sẵn sàng của DNS
+
+Script `scripts/dns-monitor.sh` giám sát liên tục khả năng phân giải
+DNS từ Client trong quá trình Audit và Remediation.
+
+Sao chép script tới EC2 Client bằng SSH:
+
+```bash
+scp -i "$KEY_FILE" scripts/dns-monitor.sh rocky@"$CLIENT_PUBLIC_IP":~/dns-monitor.sh
+ssh -i "$KEY_FILE" rocky@"$CLIENT_PUBLIC_IP"
+bash ~/dns-monitor.sh
+```
+
+Trong đó `CLIENT_PUBLIC_IP` là địa chỉ IP public hiện tại của Client.
+
+Script kiểm tra đồng thời ns1 và ns2, xác nhận phản hồi DNS hợp lệ
+và bản ghi A của www.group6.local có giá trị mong đợi.
+
+- PASS: Máy chủ phản hồi đúng.
+- FAIL: Máy chủ không phản hồi đúng.
+- AVAILABLE: Ít nhất một máy chủ phản hồi đúng.
+- UNAVAILABLE: Cả hai máy chủ đều không phản hồi đúng.
+
+Trong khi giám sát, thực hiện Audit và Remediation ở terminal khác.
+Nhấn Ctrl+C để dừng, xem thống kê và lưu kết quả dưới dạng CSV.
+
+Kết quả phản ánh tính sẵn sàng tại các thời điểm lấy mẫu trong
+môi trường thực nghiệm.
